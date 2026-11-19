@@ -120,3 +120,7 @@ A navegação mobile fica acessível na barra inferior. O Firestore, os IDs e as
 V14.1 — Lançamentos: seleção de mês, opção de ver o ano inteiro, status por competência e salvamento apenas dos meses alterados (não gera documentos vazios nos demais meses). Campos cidadãos e visitas continuam obrigatórios para qualquer mês alterado.
 
 Build PWA v14.1.0-20261105: atualização de cache e assets CSS/JS para publicação do novo seletor mensal.
+
+
+V14.2 (v14.2.0-20261119) - Férias no lançamento mensal
+Checkbox em cada mês: "Teve férias neste mês?". Quando marcado, exibe dias de férias (inteiro 1..dias do mês, considerando ano bissexto). Salva por ACS/ano/mês em teveFerias e diasFerias no Firestore. Desmarcado salva false/0. Edição recupera os valores; relatórios, consolidados, CSV, impressão e visão do administrador mostram férias. Registros antigos sem campo são exibidos como "Não informado" no relatório (sem migração). O percentual permanece calculado pelas visitas/cidadãos, sem mudar o denominador por férias. As regras Firestore atuais aceitam os campos extras, nenhuma mudança exigida.

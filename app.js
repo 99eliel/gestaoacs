@@ -22,7 +22,7 @@ import {
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
-const APP_VERSION = "v14.1.0-20261105";
+const APP_VERSION = "v14.2.0-20261119";
 const APP_CACHE_PREFIX = "visitas-acs-";
 console.info(`Sistema Controle ACS carregado: ${APP_VERSION}`);
 
@@ -666,7 +666,11 @@ async function renderMonthsForSelectedAcs() {
       const data = docSnap.data();
       visitasPorMes[data.mes] = {
         quantidade: Number(data.quantidade || 0),
-        pessoasCadastradas: Number(data.pessoasCadastradas ?? 0)
+        pessoasCadastradas: Number(data.pessoasCadastradas ?? 0),
+        teveFerias: data.teveFerias === true,
+        diasFerias: data.teveFerias === true ? Number(data.diasFerias || 0) : 0,
+        informouFerias: typeof data.teveFerias === "boolean",
+        registrado: true
       };
     });
 
@@ -695,11 +699,14 @@ function montarCamposMensais(visitasPorMes) {
     const quantidadeAtual = Number(dadosMes.quantidade || 0);
     const pessoasAtual = Number(dadosMes.pessoasCadastradas || 0);
     const percentualAtual = calcularPercentual(quantidadeAtual, pessoasAtual);
+    const teveFeriasAtual = dadosMes.teveFerias === true;
+    const diasFeriasAtual = teveFeriasAtual ? Number(dadosMes.diasFerias || 0) : 0;
+    const maxDiasMes = new Date(Number(els.yearSelect.value), mesNumero, 0).getDate();
     const box = document.createElement("div");
     box.className = "month-box";
     box.dataset.monthBox = String(mesNumero);
     box.dataset.dirty = "0";
-    box.dataset.saved = (pessoasAtual>0 || quantidadeAtual>0) ? "1" : "0";
+    box.dataset.saved = dadosMes.registrado === true || (pessoasAtual>0 || quantidadeAtual>0 || teveFeriasAtual) ? "1" : "0";
     box.innerHTML = `
       <label>${mesNome}</label>
       <div class="month-fields">
@@ -728,6 +735,17 @@ function montarCamposMensais(visitasPorMes) {
           />
         </div>
       </div>
+      <div class="vacation-control">
+        <label class="vacation-checkbox" for="ferias-${mesNumero}">
+          <input id="ferias-${mesNumero}" type="checkbox" data-field="ferias" ${teveFeriasAtual ? "checked" : ""} />
+          <span><strong>Teve férias neste mês?</strong><small>Marque caso o ACS tenha tirado férias em ${mesNome.toLowerCase()}.</small></span>
+        </label>
+        <div data-vacation-days class="vacation-days ${teveFeriasAtual ? "" : "hidden"}">
+          <label for="dias-ferias-${mesNumero}">Quantos dias de férias?</label>
+          <input id="dias-ferias-${mesNumero}" data-field="dias-ferias" type="number" min="1" max="${maxDiasMes}" step="1" placeholder="Ex.: 15" value="${diasFeriasAtual || ""}" ${teveFeriasAtual ? "" : "disabled"} />
+          <small>De 1 a ${maxDiasMes} dias neste mês.</small>
+        </div>
+      </div>
       <small class="coverage-info ${coberturaClasse(percentualAtual)}">Cobertura: <strong>${percentualAtual}%</strong></small>
     `;
 
@@ -741,11 +759,24 @@ function montarCamposMensais(visitasPorMes) {
       badge.querySelector("strong").textContent = `${percentual}%`;
     };
 
-    box.querySelectorAll("input").forEach((input) => input.addEventListener("input", () => {
+    const changed = () => {
       box.dataset.dirty = "1";
       atualizarCobertura();
       renderLaunchMonthNav();
-    }));
+    };
+    box.querySelectorAll('input[data-field="pessoas"],input[data-field="visitas"]').forEach(input=>input.addEventListener("input",changed));
+    const checkbox=box.querySelector('input[data-field="ferias"]');
+    const diasInput=box.querySelector('input[data-field="dias-ferias"]');
+    const diasPanel=box.querySelector("[data-vacation-days]");
+    checkbox.addEventListener("change",()=>{
+      const ferias=checkbox.checked;
+      diasPanel.classList.toggle("hidden",!ferias);
+      diasInput.disabled=!ferias;
+      if(!ferias) diasInput.value="";
+      changed();
+      if(ferias) diasInput.focus();
+    });
+    diasInput.addEventListener("input",changed);
 
     els.monthsGrid.appendChild(box);
   });
@@ -832,7 +863,19 @@ async function saveVisits() {
       showMessage(els.visitsMessage,`Informe os cidadãos cadastrados em ${monthName(mes)}.`,true);
       return;
     }
-    rows.push({box,mes,pessoasCadastradas,quantidade});
+    const teveFerias=box.querySelector('input[data-field="ferias"]').checked;
+    const diasInput=box.querySelector('input[data-field="dias-ferias"]');
+    const diasFerias=teveFerias ? Number(diasInput.value) : 0;
+    const limiteDias=new Date(ano,mes,0).getDate();
+    if(teveFerias && (!diasInput.value.trim() || !Number.isInteger(diasFerias) || diasFerias < 1 || diasFerias > limiteDias)){
+      showMessage(els.visitsMessage,`Informe os dias de férias em ${monthName(mes)} (1 a ${limiteDias}).`,true);
+      activeLaunchMonth=mes;
+      showAllLaunchMonths=false;
+      applyLaunchMonthVisibility();
+      diasInput.focus();
+      return;
+    }
+    rows.push({box,mes,pessoasCadastradas,quantidade,teveFerias,diasFerias});
   }
   const btn=$("btn-save-visits");
   btn.disabled=true;
@@ -848,6 +891,7 @@ async function saveVisits() {
         pessoasCadastradas:row.pessoasCadastradas,
         coberturaPercentual:calcularPercentual(row.quantidade,row.pessoasCadastradas),
         ano,mes:row.mes,quantidade:row.quantidade,
+        teveFerias:row.teveFerias,diasFerias:row.diasFerias,
         atualizadoEm:serverTimestamp(),
         atualizadoPor:currentUser.uid,
         atualizadoPorEmail:currentUser.email||"",
@@ -1193,6 +1237,9 @@ function aggregateRowsBy(visits, keyFn, labelFn) {
         microarea: getAcsMicroarea(item.acsId),
         pessoasCadastradas: 0,
         quantidade: 0,
+        teveFerias: false,
+        diasFerias: 0,
+        informouFerias: true,
         meses: new Set(),
         coberturaPercentual: 0,
         sortName: "",
@@ -1204,6 +1251,11 @@ function aggregateRowsBy(visits, keyFn, labelFn) {
     const row = map.get(key);
     row.pessoasCadastradas += Number(item.pessoasCadastradas || 0);
     row.quantidade += Number(item.quantidade || 0);
+    if(item.teveFerias===true) {
+      row.teveFerias=true;
+      row.diasFerias+=Number(item.diasFerias || 0);
+    }
+    if(typeof item.teveFerias!=="boolean") row.informouFerias=false;
     row.meses.add(Number(item.mes));
     labelFn(row, item);
   });
@@ -1259,6 +1311,9 @@ function buildReportRows(visits, config) {
       microarea: getAcsMicroarea(item.acsId) || "-",
       pessoasCadastradas: Number(item.pessoasCadastradas || 0),
       quantidade: Number(item.quantidade || 0),
+      teveFerias: item.teveFerias === true,
+      informouFerias: typeof item.teveFerias === "boolean",
+      diasFerias: item.teveFerias === true ? Number(item.diasFerias || 0) : 0,
       coberturaPercentual: Number(item.coberturaPercentual ?? calcularPercentual(item.quantidade, item.pessoasCadastradas)),
       mes: Number(item.mes || 0),
       sortName: item.nomeAcs || ""
@@ -1301,9 +1356,17 @@ function renderReports() {
   renderReportInsights(reportsRenderedRows, visits, config, totalVisitas, totalCidadaos, coberturaGeral);
 }
 
+function textoFerias(item) {
+  if(item.teveFerias === true) {
+    const n=Number(item.diasFerias || 0);
+    return n===1 ? "Sim · 1 dia" : `Sim · ${n} dias`;
+  }
+  return item.informouFerias === false ? "Não informado" : "Não";
+}
+
 function renderReportTable(rows) {
   if (!rows.length) {
-    els.reportTableBody.innerHTML = `<tr><td colspan="9">Nenhum dado encontrado para esse filtro.</td></tr>`;
+    els.reportTableBody.innerHTML = `<tr><td colspan="10">Nenhum dado encontrado para esse filtro.</td></tr>`;
     return;
   }
 
@@ -1318,6 +1381,7 @@ function renderReportTable(rows) {
         <td>${escapeHtml(item.microarea || "-")}</td>
         <td>${Number(item.pessoasCadastradas || 0)}</td>
         <td><strong>${Number(item.quantidade || 0)}</strong></td>
+        <td>${escapeHtml(textoFerias(item))}</td>
         <td><span class="coverage-chip ${coberturaClasse(percent)}">${percent}%</span></td>
         <td>${item.editavel && item.acsId && item.ano && item.mes ? `<button type="button" class="table-edit-btn" data-edit-launch="1" data-acs-id="${escapeHtml(item.acsId)}" data-ano="${Number(item.ano)}" data-mes="${Number(item.mes)}">Editar</button>` : `<span class="muted">-</span>`}</td>
       </tr>
@@ -1436,7 +1500,7 @@ async function openEditLaunch(acsId, ano, mes) {
   openTab("lancamentos");
   await selectAcs(acs);
   highlightMonthForEditing(mes);
-  showMessage(els.visitsMessage, `Editando ${monthName(mes)} de ${ano}. Corrija cidadãos ou visitas e clique em Salvar visitas do ano.`);
+  showMessage(els.visitsMessage, `Editando ${monthName(mes)} de ${ano}. Corrija cidadãos, visitas ou férias e clique em Salvar alterações.`);
 }
 
 function bindEditLaunchButtons(container) {
@@ -1456,7 +1520,7 @@ function exportReportCsv() {
     return;
   }
 
-  const header = ["Periodo", "Posto", "Enfermeira", "ACS", "Microarea", "Cidadaos", "Visitas", "Cobertura percentual"];
+  const header = ["Periodo", "Posto", "Enfermeira", "ACS", "Microarea", "Cidadaos", "Visitas", "Ferias", "Dias de ferias", "Cobertura percentual"];
   const rows = reportsRenderedRows.map((item) => [
     item.periodo,
     item.posto,
@@ -1465,6 +1529,8 @@ function exportReportCsv() {
     item.microarea,
     Number(item.pessoasCadastradas || 0),
     Number(item.quantidade || 0),
+    item.informouFerias === false ? "Não informado" : item.teveFerias ? "Sim" : "Não",
+    item.teveFerias ? Number(item.diasFerias || 0) : 0,
     `${Number(item.coberturaPercentual || 0)}%`
   ]);
 
@@ -1494,6 +1560,7 @@ function printableRowsHtml(rows) {
         <td>${escapeHtml(item.microarea || "-")}</td>
         <td>${Number(item.pessoasCadastradas || 0)}</td>
         <td>${Number(item.quantidade || 0)}</td>
+        <td>${escapeHtml(textoFerias(item))}</td>
         <td>${percent}%</td>
       </tr>
     `;
@@ -1591,6 +1658,7 @@ function buildPrintReportHtml() {
           <th>Microárea</th>
           <th>Cidadãos</th>
           <th>Visitas</th>
+          <th>Férias</th>
           <th>Cobertura</th>
         </tr>
       </thead>
@@ -1783,7 +1851,7 @@ function renderAdminReport() {
   els.adminTotalVisitas.textContent = total;
 
   if (!filtrado.length) {
-    els.adminReportBody.innerHTML = `<tr><td colspan="9">Nenhum dado encontrado.</td></tr>`;
+    els.adminReportBody.innerHTML = `<tr><td colspan="10">Nenhum dado encontrado.</td></tr>`;
     return;
   }
 
@@ -1796,6 +1864,7 @@ function renderAdminReport() {
       <td>${item.ano}</td>
       <td>${meses[(item.mes || 1) - 1]}</td>
       <td><strong>${Number(item.quantidade || 0)}</strong></td>
+      <td>${escapeHtml(textoFerias({...item,informouFerias:typeof item.teveFerias==="boolean"}))}</td>
       <td><strong>${Number(item.coberturaPercentual ?? calcularPercentual(item.quantidade, item.pessoasCadastradas))}%</strong></td>
       <td><button type="button" class="table-edit-btn" data-edit-launch="1" data-acs-id="${escapeHtml(item.acsId || "")}" data-ano="${Number(item.ano)}" data-mes="${Number(item.mes)}">Editar</button></td>
     </tr>
@@ -1815,7 +1884,7 @@ function exportCsv() {
     return text.includes(filtro);
   });
 
-  const header = ["Posto", "Enfermeira", "ACS", "Cidadãos cadastrados no mês", "Ano", "Mes", "Visitas", "Cobertura percentual"];
+  const header = ["Posto", "Enfermeira", "ACS", "Cidadãos cadastrados no mês", "Ano", "Mes", "Visitas", "Ferias", "Dias de ferias", "Cobertura percentual"];
   const rows = dados.map((item) => [
     item.posto,
     item.nomeEnfermeira,
@@ -1824,6 +1893,8 @@ function exportCsv() {
     item.ano,
     meses[(item.mes || 1) - 1],
     item.quantidade,
+    typeof item.teveFerias !== "boolean" ? "Não informado" : item.teveFerias ? "Sim" : "Não",
+    item.teveFerias === true ? Number(item.diasFerias || 0) : 0,
     `${Number(item.coberturaPercentual ?? calcularPercentual(item.quantidade, item.pessoasCadastradas))}%`
   ]);
 
