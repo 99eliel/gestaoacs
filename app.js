@@ -22,7 +22,7 @@ import {
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
-const APP_VERSION = "v14.3.1-20261217";
+const APP_VERSION = "v14.4.0-20261217";
 const APP_CACHE_PREFIX = "visitas-acs-";
 console.info(`Sistema Controle ACS carregado: ${APP_VERSION}`);
 
@@ -56,6 +56,11 @@ let currentProfile = null;
 let acsCache = [];
 let selectedAcs = null;
 let unsubscribeAcs = null;
+let unsubscribeVisitReminders = null;
+let reminderVisits = [];
+let reminderAcsLoaded = false;
+let reminderVisitsLoaded = false;
+let reminderError = "";
 let adminReportData = [];
 let reportsRawData = [];
 let reportsRenderedRows = [];
@@ -543,6 +548,160 @@ async function addAcs() {
   }
 }
 
+// Notificações de lançamento são calculadas apenas com dados da própria enfermeira.
+// Meses futuros e o mês em andamento não são cobrados.
+// Um mês com visitas registradas ou afastamento (férias/atestado) informado não gera alerta.
+function calcularPendenciasAcs(agentes, lancamentos, referencia = new Date()) {
+  const ano = referencia.getFullYear();
+  const ultimoMesEncerrado = referencia.getMonth(); // dezembro => 11; janeiro => 0.
+  if (ultimoMesEncerrado < 1) return [];
+  const porAcsMes = new Map();
+  for (const lancamento of lancamentos) {
+    if (Number(lancamento.ano) !== ano) continue;
+    const mes = Number(lancamento.mes);
+    if (!Number.isInteger(mes) || mes < 1 || mes > ultimoMesEncerrado || !lancamento.acsId) continue;
+    porAcsMes.set(`${lancamento.acsId}|${mes}`, lancamento);
+  }
+  return agentes.map(acs => {
+    const pendencias = [];
+    for (let mes = 1; mes <= ultimoMesEncerrado; mes++) {
+      const registro = porAcsMes.get(`${acs.id}|${mes}`);
+      const quantidade = Number(registro?.quantidade || 0);
+      const pessoas = Number(registro?.pessoasCadastradas || 0);
+      const teveAfastamento = registro?.teveFerias === true || registro?.teveAtestado === true;
+      // Sem visitas, sem afastamento justificando o mês: precisa ser revisado.
+      if (quantidade > 0 && pessoas > 0 || teveAfastamento) continue;
+      pendencias.push({ mes, motivo: registro && pessoas > 0 ? "Sem visitas" : "Sem lançamento" });
+    }
+    return { acs, pendencias };
+  }).filter(item => item.pendencias.length > 0);
+}
+
+function limparAvisosDeVisitas() {
+  if (unsubscribeVisitReminders) {
+    unsubscribeVisitReminders();
+    unsubscribeVisitReminders = null;
+  }
+  reminderVisits = [];
+  reminderAcsLoaded = false;
+  reminderVisitsLoaded = false;
+  reminderError = "";
+  const alert = $("acs-pending-alert");
+  if (alert) alert.classList.remove("has-alerts", "is-complete", "has-error");
+  $("sidebar-pending-count")?.classList.add("hidden");
+  $("mobile-pending-dot")?.classList.add("hidden");
+}
+
+function renderAvisosPendentes() {
+  const alerta = $("acs-pending-alert");
+  const lista = $("acs-pending-list");
+  const titulo = $("acs-pending-title");
+  const descricao = $("acs-pending-subtitle");
+  const contador = $("acs-pending-counter");
+  if (!alerta || !lista || !titulo || !descricao || !contador) return;
+  if (currentProfile?.tipo !== "enfermeira") {
+    alerta.classList.add("hidden");
+    $("sidebar-pending-count")?.classList.add("hidden");
+    $("mobile-pending-dot")?.classList.add("hidden");
+    return;
+  }
+  alerta.classList.remove("hidden", "has-alerts", "is-complete", "has-error");
+  const sidebarCount = $("sidebar-pending-count");
+  const mobileDot = $("mobile-pending-dot");
+  if (reminderError) {
+    alerta.classList.add("has-error");
+    titulo.textContent = "Não foi possível conferir os lançamentos";
+    descricao.textContent = "Confira sua conexão e as permissões do Firebase.";
+    lista.innerHTML = `<p class="pending-alert-loading">${escapeHtml(reminderError)}</p>`;
+    contador.classList.add("hidden");
+    sidebarCount?.classList.add("hidden");
+    mobileDot?.classList.add("hidden");
+    return;
+  }
+  if (!reminderAcsLoaded || !reminderVisitsLoaded) {
+    titulo.textContent = "Verificando lançamentos...";
+    descricao.textContent = "Aguarde enquanto verificamos os meses já encerrados.";
+    lista.innerHTML = '<p class="pending-alert-loading">Conferindo os dados da equipe...</p>';
+    contador.classList.add("hidden");
+    return;
+  }
+  const pendentes = calcularPendenciasAcs(acsCache, reminderVisits);
+  const total = pendentes.reduce((s, item) => s + item.pendencias.length, 0);
+  if (sidebarCount) {
+    sidebarCount.textContent = pendentes.length > 9 ? "9+" : String(pendentes.length);
+    sidebarCount.classList.toggle("hidden", total === 0);
+  }
+  mobileDot?.classList.toggle("hidden", total === 0);
+  if (!total) {
+    alerta.classList.add("is-complete");
+    titulo.textContent = "Lançamentos anteriores em dia";
+    descricao.textContent = "Nenhuma pendência de visitas nos meses já encerrados deste ano.";
+    lista.innerHTML = '<div class="pending-alert-empty"><span aria-hidden="true">✓</span> Tudo certo! O mês em andamento não é cobrado.</div>';
+    contador.classList.add("hidden");
+    return;
+  }
+  alerta.classList.add("has-alerts");
+  titulo.textContent = "Atenção: visitas pendentes";
+  descricao.textContent = `${pendentes.length} ACS com ${total} mês(es) anteriores sem visitas lançadas.`;
+  contador.classList.remove("hidden");
+  contador.textContent = `${total} mês(es) pendente(s)`;
+  lista.innerHTML = pendentes.map(({acs, pendencias}) => `
+    <div class="pending-acs-entry">
+      <div class="pending-acs-identity">
+        <div>
+          <strong>${escapeHtml(acs.nome || "ACS sem nome")}</strong>
+          <small>Microárea: ${escapeHtml(acs.microarea || "não informada")}</small>
+        </div>
+        <span class="pending-acs-count">${pendencias.length} ${pendencias.length===1?"mês":"meses"}</span>
+      </div>
+      <div class="pending-month-buttons">
+        ${pendencias.map(({mes, motivo}) => `
+          <button type="button" data-pending-acs="${escapeHtml(acs.id)}" data-pending-month="${mes}" title="${escapeHtml(motivo)} em ${monthName(mes)}">
+            ${monthName(mes).slice(0,3)} <span aria-hidden="true">↗</span>
+          </button>`).join("")}
+      </div>
+    </div>`).join("");
+}
+
+function iniciarAvisosDeVisitas() {
+  if (unsubscribeVisitReminders) unsubscribeVisitReminders();
+  reminderVisits = [];
+  reminderVisitsLoaded = false;
+  reminderError = "";
+  if (currentProfile?.tipo !== "enfermeira" || !currentUser) {
+    renderAvisosPendentes();
+    return;
+  }
+  const ownerId = currentUser.uid;
+  // Um único listener da enfermeira, filtrando o ano no cliente; evita índices extras.
+  const consulta = query(collection(db, "visitas"), where("enfermeiraId", "==", ownerId));
+  unsubscribeVisitReminders = onSnapshot(consulta, snapshot => {
+    if (currentUser?.uid !== ownerId) return;
+    reminderVisits = snapshot.docs.map(documento => documento.data());
+    reminderVisitsLoaded = true;
+    reminderError = "";
+    renderAvisosPendentes();
+  }, error => {
+    if (currentUser?.uid !== ownerId) return;
+    reminderVisitsLoaded = false;
+    reminderError = traduzErroFirebase(error);
+    renderAvisosPendentes();
+  });
+}
+
+async function abrirMesPendente(acsId, mes) {
+  if (currentProfile?.tipo !== "enfermeira" || !Number.isInteger(mes) || mes < 1 || mes >= currentMonthNumber()) return;
+  const acs = acsCache.find(item => item.id === acsId);
+  if (!acs) return;
+  ensureYearOption(els.yearSelect, currentYear());
+  els.yearSelect.value = String(currentYear());
+  await selectAcs(acs);
+  activeLaunchMonth = mes;
+  showAllLaunchMonths = false;
+  applyLaunchMonthVisibility();
+  els.visitasCard?.scrollIntoView({behavior:"smooth",block:"start"});
+}
+
 function listenAcs() {
   if (unsubscribeAcs) unsubscribeAcs();
 
@@ -566,9 +725,13 @@ function listenAcs() {
     populateReportAcsOptions();
     populateLaunchAcsOptions();
     els.totalAcs.textContent = acsCache.length;
+    reminderAcsLoaded = true;
+    renderAvisosPendentes();
     loadCurrentMonthTotal();
   }, (error) => {
     els.acsList.innerHTML = `<div class="empty-box">Erro ao carregar ACS: ${traduzErroFirebase(error)}</div>`;
+    reminderError = traduzErroFirebase(error);
+    renderAvisosPendentes();
   });
 }
 
@@ -2092,6 +2255,11 @@ function bindEvents() {
   document.querySelectorAll("[data-nav], [data-go]").forEach(btn=>{
     btn.addEventListener("click",()=>openTab(btn.dataset.nav || btn.dataset.go));
   });
+  $("acs-pending-list")?.addEventListener("click", event => {
+    const btn = event.target.closest("[data-pending-acs][data-pending-month]");
+    if (!btn) return;
+    abrirMesPendente(btn.dataset.pendingAcs, Number(btn.dataset.pendingMonth));
+  });
   els.launchAcsSelect.addEventListener("change",event=>{
     const acs=acsCache.find(item=>item.id===event.target.value);
     if (acs) selectAcs(acs);
@@ -2116,6 +2284,7 @@ onAuthStateChanged(auth, async (user) => {
     currentUser = user;
 
     if (!user) {
+      limparAvisosDeVisitas();
       currentProfile = null;
       selectedAcs = null;
       acsCache = [];
@@ -2127,6 +2296,7 @@ onAuthStateChanged(auth, async (user) => {
       return;
     }
 
+    limparAvisosDeVisitas();
     currentProfile = await loadUserProfile(user);
     reportSelection = [];
     reportsDataReady = false;
@@ -2146,7 +2316,9 @@ onAuthStateChanged(auth, async (user) => {
     }
 
     listenAcs();
+    iniciarAvisosDeVisitas();
   } catch (error) {
+    limparAvisosDeVisitas();
     showAuth();
     showMessage(els.authMessage, error.message, true);
   }

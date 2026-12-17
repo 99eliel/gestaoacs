@@ -137,3 +137,8 @@ Um mês salvo apenas com população, férias ou atestado, mas 0 visitas, recebe
 Alterações ainda não salvas recebem ● laranja, inclusive correções de meses antes verdes.
 O destaque azul indica apenas o mês atualmente selecionado.
 Nenhum dado histórico é apagado ou migrado. O botão Salvar atualiza o status depois do sucesso do Firestore.
+
+
+V14.4 (v14.4.0-20261217) — Avisos de visitas pendentes para enfermeiras:
+Na tela Início de cada enfermeira há um aviso personalizado por ACS, com cada mês do ano atual já encerrado sem visitas registradas, excluindo o mês atual e os futuros. A lista mostra ACS, microárea, meses, quantitativo e botões que abrem direto o ACS/mês para correção; badge no menu Início no desktop e indicador no celular.
+Critério: considera em dia um mês com visitas > 0 e cidadãos > 0; ou com férias/atestado informados. Registros somente zerados, inclusive documentos antigos criados automaticamente, são cobrados como pendentes. Meses com cidadãos mas 0 visitas e sem afastamento também são pendentes. A atualização dos avisos acontece em tempo real via Firestore onSnapshot filtrado pelo enfermeiraId e pela lista de ACS ativos pertencentes à enfermeira. Administradores não recebem avisos de enfermeiras. Não exige novas regras Firestore e não muda documentos existentes.

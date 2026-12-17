@@ -4,21 +4,21 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sistema de Controle de Visitas ACS</title>
-  <link rel="stylesheet" href="style.css?v=20261217-v14-3-1-indicadores-meses" />
-  <link rel="manifest" href="manifest.json?v=20261217-v14-3-1-indicadores-meses" />
+  <link rel="stylesheet" href="style.css?v=20261217-v14-4-avisos-acs" />
+  <link rel="manifest" href="manifest.json?v=20261217-v14-4-avisos-acs" />
   <meta name="theme-color" content="#04756f" />
   <meta name="description" content="Sistema de Controle de Visitas ACS" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Visitas ACS" />
-  <link rel="apple-touch-icon" href="icon-192.png?v=20261217-v14-3-1-indicadores-meses" />
+  <link rel="apple-touch-icon" href="icon-192.png?v=20261217-v14-4-avisos-acs" />
 </head>
 <body>
   <div class="developer-banner">
     <div class="developer-text">
       <span class="shield-icon" aria-hidden="true">✓</span>
       <span>Sistema desenvolvido e emprestado por <strong>Eliel do Carmo</strong></span>
-      <small id="app-version" class="app-version">v14.3.1</small>
+      <small id="app-version" class="app-version">v14.4</small>
     </div>
     <div class="banner-actions">
       <button id="btn-install-app" type="button" class="banner-btn install hidden">⬇ Instalar app</button>
@@ -113,7 +113,7 @@
 
       <nav class="tabs sidebar-menu" aria-label="Navegação principal">
   <div class="nav-group-label">ÁREA DE TRABALHO</div>
-  <button id="tab-enfermeira" class="tab-btn active" type="button" data-nav="enfermeira"><span>⌂</span><strong>Início</strong></button>
+  <button id="tab-enfermeira" class="tab-btn active" type="button" data-nav="enfermeira"><span>⌂</span><strong>Início</strong><i id="sidebar-pending-count" class="nav-pending-count hidden" aria-label="Pendências"></i></button>
   <button id="tab-acs" class="tab-btn" type="button" data-nav="acs"><span>♙</span><strong>Agentes ACS</strong></button>
   <button id="tab-lancamentos" class="tab-btn" type="button" data-nav="lancamentos"><span>▦</span><strong>Lançar visitas</strong></button>
   <button id="tab-relatorios" class="tab-btn" type="button" data-nav="relatorios"><span>▤</span><strong>Relatórios</strong></button>
@@ -153,6 +153,22 @@
           </div>
           <div class="welcome-mark" aria-hidden="true"><span>✚</span><small>GESTÃO ACS</small></div>
         </div>
+        <section id="acs-pending-alert" class="pending-alert-card" aria-label="Avisos de lançamento de visitas" aria-live="polite">
+          <div class="pending-alert-top">
+            <div class="pending-alert-title">
+              <span class="pending-alert-icon" aria-hidden="true">!</span>
+              <div>
+                <h2 id="acs-pending-title">Verificando lançamentos...</h2>
+                <p id="acs-pending-subtitle">Conferindo os meses já encerrados da sua equipe.</p>
+              </div>
+            </div>
+            <span id="acs-pending-counter" class="pending-alert-counter hidden">0 pendências</span>
+          </div>
+          <div id="acs-pending-list" class="pending-alert-list">
+            <div class="pending-alert-loading">Carregando informações...</div>
+          </div>
+          <div class="pending-alert-footnote">O mês atual não entra na cobrança. A conferência considera janeiro até o mês anterior do ano atual.</div>
+        </section>
         <div class="kpi-grid">
           <article class="kpi-card">
             <div class="kpi-icon">👥</div>
@@ -537,7 +553,7 @@
     </section>
 
     <nav class="mobile-nav" aria-label="Menu principal no celular">
-      <button type="button" data-nav="enfermeira"><span>⌂</span><small>Início</small></button>
+      <button type="button" data-nav="enfermeira"><span>⌂</span><small>Início</small><i id="mobile-pending-dot" class="mobile-pending-dot hidden" aria-label="Há lançamentos pendentes"></i></button>
       <button type="button" data-nav="acs"><span>♙</span><small>ACS</small></button>
       <button type="button" data-nav="lancamentos"><span>▦</span><small>Visitas</small></button>
       <button type="button" data-nav="relatorios"><span>▤</span><small>Relatórios</small></button>
@@ -545,6 +561,6 @@
     </nav>
   </main>
 
-  <script type="module" src="app.js?v=20261217-v14-3-1-indicadores-meses"></script>
+  <script type="module" src="app.js?v=20261217-v14-4-avisos-acs"></script>
 </body>
 </html>

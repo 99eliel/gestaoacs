@@ -2238,3 +2238,62 @@ body { background:#f6f8fa; }
 .legend-no-visits { color:#b45309; }
 .legend-empty { color:#94a3b8; }
 .legend-pending { color:#ea580c; }
+
+/* V14.4 — Avisos de meses encerrados sem visitas para cada enfermeira */
+.pending-alert-card {
+  border:1px solid #e0e9e8;
+  border-radius:18px;
+  background:#fff;
+  padding:20px 23px;
+  margin:0 0 22px;
+  box-shadow:0 4px 22px rgba(16,54,56,.04);
+}
+.pending-alert-card.has-alerts {
+  border-color:#f5d5a8;
+  background:linear-gradient(125deg,#fffaf1,#fff);
+}
+.pending-alert-card.is-complete {
+  border-color:#ccebdd;
+  background:#f4fbf7;
+}
+.pending-alert-card.has-error { border-color:#fecaca; }
+.pending-alert-top {display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:14px;}
+.pending-alert-title {display:flex; align-items:center; gap:12px;}
+.pending-alert-icon {
+  width:38px;height:38px;display:grid;place-items:center;
+  border-radius:11px;background:#fff3da;color:#9a550d;font-size:20px;font-weight:900; flex-shrink:0;
+}
+.pending-alert-card.is-complete .pending-alert-icon { background:#e2f7eb; color:#166534; }
+.pending-alert-title h2 {margin:0 0 4px;font-size:17px;color:#21483e;letter-spacing:-.02em;}
+.pending-alert-title p {margin:0;color:#6a7d7a;font-size:12px;line-height:1.5;}
+.pending-alert-counter {background:#fff0d9;color:#94540f;border-radius:999px;padding:7px 10px;font-size:11px;font-weight:850;white-space:nowrap;}
+.pending-alert-list {margin-top:14px;display:grid;gap:10px;max-height:320px;overflow-y:auto;}
+.pending-alert-loading {margin:0;font-size:13px;color:#6b7d7c;}
+.pending-acs-entry {padding:14px;border:1px solid #ebebe5;border-radius:13px;background:#fff;}
+.pending-acs-identity {display:flex;align-items:start;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.pending-acs-identity strong {display:block;font-size:14px;color:#1d4440;}
+.pending-acs-identity small {display:block;margin-top:4px;font-size:11px;color:#718784;}
+.pending-acs-count {font-weight:800;font-size:11px;color:#92400e;background:#fff7e8;padding:5px 9px;border-radius:9px;}
+.pending-month-buttons {display:flex;flex-wrap:wrap;gap:7px;margin-top:10px;}
+.pending-month-buttons button {border:1px solid #f1d6b2;background:#fffbf3;color:#885000;border-radius:9px;padding:7px 10px;font-size:12px;font-weight:800;cursor:pointer;}
+.pending-month-buttons button:hover {background:#fef0d3; border-color:#e9b774;}
+.pending-month-buttons button span {padding-left:5px;font-size:11px;}
+.pending-alert-footnote {border-top:1px solid #e7ece8;margin-top:14px;padding-top:10px;font-size:11px;color:#7c8c88;line-height:1.5;}
+.pending-alert-empty {color:#26734d;font-size:13px;font-weight:650;display:flex;align-items:center;gap:9px;}
+.pending-alert-empty span {font-size:18px;}
+.nav-pending-count {
+  font-style:normal;display:inline-flex;align-items:center;justify-content:center;
+  margin-left:auto;min-width:22px;height:22px;padding:2px 6px;
+  border-radius:999px;background:#fff0d9;color:#92400e;font-size:11px;font-weight:900;
+}
+.mobile-nav button {position:relative;}
+.mobile-pending-dot {
+  position:absolute;right:calc(50% - 24px);top:2px;
+  width:9px;height:9px;border-radius:50%;background:#f97316;border:2px solid #fff;
+}
+@media(max-width:680px) {
+  .pending-alert-card {padding:16px 14px;}
+  .pending-alert-title h2 {font-size:15px;}
+  .pending-alert-title p {font-size:11px;}
+  .pending-alert-list {max-height:350px;}
+}
