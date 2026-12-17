@@ -22,7 +22,7 @@ import {
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
 
-const APP_VERSION = "v14.3.0-20261217";
+const APP_VERSION = "v14.3.1-20261217";
 const APP_CACHE_PREFIX = "visitas-acs-";
 console.info(`Sistema Controle ACS carregado: ${APP_VERSION}`);
 
@@ -693,6 +693,15 @@ function coberturaClasse(percentual) {
   return "coverage-good";
 }
 
+// O estado visual do mês depende dos dados efetivos, não apenas da existência de um documento no Firebase.
+function estadoLancamentoMes(dados = {}) {
+  const visitas = Number(dados.quantidade || 0);
+  const cidadaos = Number(dados.pessoasCadastradas || 0);
+  if (visitas > 0 && cidadaos > 0) return "com-visitas";
+  if (cidadaos > 0 || dados.teveFerias === true || dados.teveAtestado === true) return "sem-visitas";
+  return "vazio";
+}
+
 function montarCamposMensais(visitasPorMes) {
   if (!els.monthsGrid) return;
   els.monthsGrid.innerHTML = "";
@@ -712,7 +721,7 @@ function montarCamposMensais(visitasPorMes) {
     box.className = "month-box";
     box.dataset.monthBox = String(mesNumero);
     box.dataset.dirty = "0";
-    box.dataset.saved = dadosMes.registrado === true || (pessoasAtual>0 || quantidadeAtual>0 || teveFeriasAtual || teveAtestadoAtual) ? "1" : "0";
+    box.dataset.status = estadoLancamentoMes(dadosMes);
     box.innerHTML = `
       <label>${mesNome}</label>
       <div class="month-fields">
@@ -833,19 +842,29 @@ function calcularPercentual(visitas, pessoas) {
 function renderLaunchMonthNav() {
   const bar = $("launch-month-navigation");
   if (!bar || !els.monthsGrid) return;
+
   const boxes = [...els.monthsGrid.querySelectorAll(".month-box")];
-  bar.innerHTML = meses.map((nome,index) => {
-    const numero=index+1;
-    const box=boxes.find(node=>Number(node.dataset.monthBox)===numero);
-    const filled=box?.dataset.saved==="1";
-    const dirty=box?.dataset.dirty==="1";
-    return `<button type="button" class="launch-month-btn ${activeLaunchMonth===numero?"active":""} ${filled?"filled":""}" data-launch-month="${numero}" aria-pressed="${activeLaunchMonth===numero}">
-      <strong>${nome.slice(0,3)}</strong><span>${dirty?"●":filled?"✓":"–"}</span>
+  const estados = {
+    "com-visitas": { simbolo: "✓", texto: "visitas registradas" },
+    "sem-visitas": { simbolo: "•", texto: "informações salvas, sem visitas" },
+    "vazio": { simbolo: "–", texto: "sem lançamento de visitas" },
+    "pendente": { simbolo: "●", texto: "alterações ainda não salvas" }
+  };
+
+  bar.innerHTML = meses.map((nome, index) => {
+    const numero = index + 1;
+    const box = boxes.find(node => Number(node.dataset.monthBox) === numero);
+    const status = box?.dataset.dirty === "1" ? "pendente" : (box?.dataset.status || "vazio");
+    const detalhe = estados[status] || estados.vazio;
+    const descricao = `${nome}: ${detalhe.texto}`;
+    return `<button type="button" class="launch-month-btn status-${status} ${activeLaunchMonth === numero ? "active" : ""}" data-launch-month="${numero}" aria-pressed="${activeLaunchMonth === numero}" aria-label="${descricao}" title="${descricao}">
+      <strong>${nome.slice(0, 3)}</strong><span aria-hidden="true">${detalhe.simbolo}</span>
     </button>`;
   }).join("");
-  bar.querySelectorAll("[data-launch-month]").forEach(btn=>btn.addEventListener("click",()=>{
-    activeLaunchMonth=Number(btn.dataset.launchMonth);
-    showAllLaunchMonths=false;
+
+  bar.querySelectorAll("[data-launch-month]").forEach(btn => btn.addEventListener("click", () => {
+    activeLaunchMonth = Number(btn.dataset.launchMonth);
+    showAllLaunchMonths = false;
     applyLaunchMonthVisibility();
   }));
   applyLaunchMonthVisibility();
@@ -943,7 +962,12 @@ async function saveVisits() {
         atualizadoPorNome:currentProfile.nome||currentUser.email||""
       },{merge:true});
       row.box.dataset.dirty="0";
-      row.box.dataset.saved="1";
+      row.box.dataset.status=estadoLancamentoMes({
+        quantidade: row.quantidade,
+        pessoasCadastradas: row.pessoasCadastradas,
+        teveFerias: row.teveFerias,
+        teveAtestado: row.teveAtestado
+      });
     }
     renderLaunchMonthNav();
     showMessage(els.visitsMessage,`${rows.length} mês(es) salvo(s) com sucesso! Os demais meses não foram alterados.`);

@@ -129,3 +129,11 @@ Checkbox em cada mês: "Teve férias neste mês?". Quando marcado, exibe dias de
 V14.3 (v14.3.0-20261217) — Atestado e cores de cobertura
 Cada competência do ACS permite marcar "Teve atestado médico neste mês?" e informar dias de atestado (1 até dias do mês). Esses dados são independentes das férias. Ao desmarcar, salva false/0. Alterar férias ou atestado marca somente o mês como modificado. O relatório normal, ranking/consolidado, CSV, visão de admin e impressão mostram atestado e dias. Registros antigos sem os campos exibem "Não informado" sem migração, sem reescrever dados históricos.
 Cobertura: 0% vermelho; 1-49% baixo, 50-79% amarelo e 80% ou mais verde. A regra foi alterada no mesmo helper que pinta lançamentos e relatórios. Não modifica fórmula de cobertura ou regras do Firestore.
+
+
+V14.3.1 (v14.3.1-20261217) — Indicadores dos meses corrigidos:
+O ✓ verde na navegação mensal agora aparece somente quando há visitas efetivamente lançadas (quantidade > 0 e cidadãos > 0).
+Um mês salvo apenas com população, férias ou atestado, mas 0 visitas, recebe • amarelo; um mês totalmente zerado recebe – neutro, mesmo quando existe um documento antigo zerado no Firebase.
+Alterações ainda não salvas recebem ● laranja, inclusive correções de meses antes verdes.
+O destaque azul indica apenas o mês atualmente selecionado.
+Nenhum dado histórico é apagado ou migrado. O botão Salvar atualiza o status depois do sucesso do Firestore.

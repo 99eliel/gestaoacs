@@ -2201,3 +2201,40 @@ body { background:#f6f8fa; }
 .coverage-chip.coverage-medium, .coverage-info.coverage-medium { background:#fef3c7; color:#92400e; }
 .coverage-chip.coverage-low, .coverage-info.coverage-low { background:#ffedd5; color:#9a3412; }
 .coverage-chip.coverage-zero, .coverage-info.coverage-zero { background:#fee2e2; color:#b91c1c; }
+
+/* v14.3.1 - O check verde representa exclusivamente visitas de fato registradas.
+   Seleção azul não significa "salvo" e os documentos zerados antigos ficam neutros. */
+.launch-month-btn.status-com-visitas {
+  background:#ecfdf3; border-color:#b4e1c2; color:#166534;
+}
+.launch-month-btn.status-com-visitas span { color:#15803d; font-weight:900; }
+.launch-month-btn.status-sem-visitas {
+  background:#fffbeb; border-color:#fcd34d; color:#92400e;
+}
+.launch-month-btn.status-sem-visitas span { color:#b45309; font-weight:900; }
+.launch-month-btn.status-vazio {
+  background:#f8fafc; border-color:#e2e8f0; color:#64748b;
+}
+.launch-month-btn.status-vazio span { color:#94a3b8; }
+.launch-month-btn.status-pendente {
+  background:#fff7ed; border-color:#fdba74; color:#9a3412;
+}
+.launch-month-btn.status-pendente span { color:#ea580c; font-weight:900; }
+.launch-month-btn.active,
+.launch-month-btn.status-com-visitas.active,
+.launch-month-btn.status-sem-visitas.active,
+.launch-month-btn.status-vazio.active,
+.launch-month-btn.status-pendente.active {
+  border:2px solid #2563eb; outline:2px solid rgba(37,99,235,.12);
+  outline-offset:1px;
+}
+.launch-month-legend {
+  display:flex; align-items:center; flex-wrap:wrap; gap:9px 18px;
+  margin:-6px 0 18px; font-size:12px; color:#586c72;
+}
+.launch-month-legend span { display:inline-flex; align-items:center; gap:6px; }
+.legend-mark { font-size:16px; font-weight:900; line-height:1; }
+.legend-registered { color:#15803d; }
+.legend-no-visits { color:#b45309; }
+.legend-empty { color:#94a3b8; }
+.legend-pending { color:#ea580c; }

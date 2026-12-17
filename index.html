@@ -4,21 +4,21 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sistema de Controle de Visitas ACS</title>
-  <link rel="stylesheet" href="style.css?v=20261217-v14-3-ferias-atestados-cobertura" />
-  <link rel="manifest" href="manifest.json?v=20261217-v14-3-ferias-atestados-cobertura" />
+  <link rel="stylesheet" href="style.css?v=20261217-v14-3-1-indicadores-meses" />
+  <link rel="manifest" href="manifest.json?v=20261217-v14-3-1-indicadores-meses" />
   <meta name="theme-color" content="#04756f" />
   <meta name="description" content="Sistema de Controle de Visitas ACS" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Visitas ACS" />
-  <link rel="apple-touch-icon" href="icon-192.png?v=20261217-v14-3-ferias-atestados-cobertura" />
+  <link rel="apple-touch-icon" href="icon-192.png?v=20261217-v14-3-1-indicadores-meses" />
 </head>
 <body>
   <div class="developer-banner">
     <div class="developer-text">
       <span class="shield-icon" aria-hidden="true">✓</span>
       <span>Sistema desenvolvido e emprestado por <strong>Eliel do Carmo</strong></span>
-      <small id="app-version" class="app-version">v14.3</small>
+      <small id="app-version" class="app-version">v14.3.1</small>
     </div>
     <div class="banner-actions">
       <button id="btn-install-app" type="button" class="banner-btn install hidden">⬇ Instalar app</button>
@@ -259,6 +259,12 @@
               <div class="info-box">Informe ou corrija os dados de cada mês. A cobertura é calculada automaticamente usando visitas ÷ cidadãos cadastrados.</div>
               <div class="month-browser-header"><div><strong>Escolha o mês</strong><small>Selecione um mês para lançar ou revisar. Os meses com dados ficam identificados.</small></div><button type="button" id="btn-toggle-launch-year" class="secondary-btn">Ver ano inteiro</button></div>
               <div id="launch-month-navigation" class="launch-month-navigation" aria-label="Selecionar mês"></div>
+              <div class="launch-month-legend" aria-label="Legenda dos meses">
+                <span><b class="legend-mark legend-registered">✓</b> Visitas registradas</span>
+                <span><b class="legend-mark legend-no-visits">•</b> Dados salvos, sem visitas</span>
+                <span><b class="legend-mark legend-empty">–</b> Sem lançamento</span>
+                <span><b class="legend-mark legend-pending">●</b> Alteração não salva</span>
+              </div>
               <div id="months-grid" class="months-grid"></div>
               <button id="btn-save-visits" class="primary-btn big-save">Salvar alterações</button>
               <p id="visits-message" class="message"></p>
@@ -539,6 +545,6 @@
     </nav>
   </main>
 
-  <script type="module" src="app.js?v=20261217-v14-3-ferias-atestados-cobertura"></script>
+  <script type="module" src="app.js?v=20261217-v14-3-1-indicadores-meses"></script>
 </body>
 </html>
