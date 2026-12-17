@@ -1,4 +1,4 @@
-const APP_VERSION = "v14.2.0-20261119";
+const APP_VERSION = "v14.3.0-20261217";
 const CACHE_NAME = `visitas-acs-${APP_VERSION}`;
 const CACHE_PREFIX = "visitas-acs-";
 

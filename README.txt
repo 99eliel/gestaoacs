@@ -124,3 +124,8 @@ Build PWA v14.1.0-20261105: atualização de cache e assets CSS/JS para publica�
 
 V14.2 (v14.2.0-20261119) - Férias no lançamento mensal
 Checkbox em cada mês: "Teve férias neste mês?". Quando marcado, exibe dias de férias (inteiro 1..dias do mês, considerando ano bissexto). Salva por ACS/ano/mês em teveFerias e diasFerias no Firestore. Desmarcado salva false/0. Edição recupera os valores; relatórios, consolidados, CSV, impressão e visão do administrador mostram férias. Registros antigos sem campo são exibidos como "Não informado" no relatório (sem migração). O percentual permanece calculado pelas visitas/cidadãos, sem mudar o denominador por férias. As regras Firestore atuais aceitam os campos extras, nenhuma mudança exigida.
+
+
+V14.3 (v14.3.0-20261217) — Atestado e cores de cobertura
+Cada competência do ACS permite marcar "Teve atestado médico neste mês?" e informar dias de atestado (1 até dias do mês). Esses dados são independentes das férias. Ao desmarcar, salva false/0. Alterar férias ou atestado marca somente o mês como modificado. O relatório normal, ranking/consolidado, CSV, visão de admin e impressão mostram atestado e dias. Registros antigos sem os campos exibem "Não informado" sem migração, sem reescrever dados históricos.
+Cobertura: 0% vermelho; 1-49% baixo, 50-79% amarelo e 80% ou mais verde. A regra foi alterada no mesmo helper que pinta lançamentos e relatórios. Não modifica fórmula de cobertura ou regras do Firestore.
